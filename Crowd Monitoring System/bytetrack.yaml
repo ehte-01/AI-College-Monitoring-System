@@ -1,0 +1,17 @@
+# Ultralytics YOLO ByteTrack tracker configuration file
+
+tracker:
+  type: bytetrack
+
+bytetrack:
+  track_thresh: 0.5
+  track_buffer: 30
+  match_thresh: 0.8
+  reid_weights: osnet_x0_25_msmt17.pt
+  mot20: False
+
+# Motion model
+ema_alpha: 0.9
+
+# Loss params
+delta: 0.3

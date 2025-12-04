@@ -1,0 +1,1084 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI-CMS Operations Center</title>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Roboto+Mono:wght@400;500;700&display=swap"
+        rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['Roboto Mono', 'monospace'],
+                    },
+                    colors: {
+                        gray: {
+                            850: '#1f2937',
+                            900: '#111827',
+                            950: '#0B0F19', // Deep charcoal/black
+                        },
+                        neon: {
+                            blue: '#00F0FF',
+                            green: '#00FF94',
+                            red: '#FF0055',
+                            amber: '#FFB800',
+                        },
+                        alert: {
+                            red: '#EF4444',
+                            orange: '#F97316',
+                            yellow: '#F59E0B',
+                            green: '#10B981',
+                        }
+                    },
+                    animation: {
+                        'pulse-fast': 'pulse 1s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                        'flash': 'flash 1s infinite',
+                    },
+                    keyframes: {
+                        flash: {
+                            '0%, 100%': { opacity: '1' },
+                            '50%': { opacity: '0.5' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background-color: #0B0F19;
+            color: #E5E7EB;
+            overflow: hidden;
+            transition: background-color 0.3s ease, color 0.3s ease;
+        }
+
+        body.light-mode {
+            background-color: #F9FAFB;
+            color: #111827;
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 4px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #0B0F19;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #374151;
+            border-radius: 2px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: #4B5563;
+        }
+
+        .login-bg {
+            background: radial-gradient(circle at center, #111827 0%, #000000 100%);
+            position: relative;
+        }
+
+        .login-bg::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjAiIGhlaWdodD0iMjAiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PGNpcmNsZSBjeD0iMSIgY3k9IjEiIHI9IjEiIGZpbGw9InJnYmEoMjU1LDI1NSwyNTUsMC4wNSkiLz48L3N2Zz4=');
+            opacity: 0.5;
+        }
+
+        .neon-border {
+            box-shadow: 0 0 5px rgba(0, 240, 255, 0.2), inset 0 0 10px rgba(0, 240, 255, 0.05);
+            border: 1px solid rgba(0, 240, 255, 0.3);
+        }
+
+        .neon-text {
+            text-shadow: 0 0 5px rgba(0, 240, 255, 0.5);
+        }
+
+        /* Light Mode Styles */
+        body.light-mode .login-bg {
+            background: radial-gradient(circle at center, #F3F4F6 0%, #E5E7EB 100%);
+        }
+
+        body.light-mode .neon-text {
+            text-shadow: 0 0 5px rgba(59, 130, 246, 0.5);
+        }
+
+        /* Animations */
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-20px); }
+        }
+
+        @keyframes pulse-glow {
+            0%, 100% { box-shadow: 0 0 20px rgba(0, 240, 255, 0.3); }
+            50% { box-shadow: 0 0 40px rgba(0, 240, 255, 0.6); }
+        }
+
+        @keyframes slide-in {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes gradient-shift {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        .animate-float {
+            animation: float 6s ease-in-out infinite;
+        }
+
+        .animate-pulse-glow {
+            animation: pulse-glow 2s ease-in-out infinite;
+        }
+
+        .animate-slide-in {
+            animation: slide-in 0.6s ease-out;
+        }
+
+        .gradient-animated {
+            background-size: 200% 200%;
+            animation: gradient-shift 3s ease infinite;
+        }
+    </style>
+
+    <script>
+        window.onerror = function (message, source, lineno, colno, error) {
+            console.error(error);
+        };
+    </script>
+</head>
+
+<body>
+    <div id="root" style="height: 100vh; width: 100vw;">
+        <div style="height: 100%; display: flex; align-items: center; justify-content: center;">
+            <div style="text-align: center; color: #4B5563;">
+                <p style="font-size: 1.5rem; font-weight: bold; margin-bottom: 0.5rem;">Loading AI-CMS...</p>
+                <p style="font-family: monospace;">Initializing Secure Environment</p>
+            </div>
+        </div>
+    </div>
+
+    <script type="text/babel" data-presets="react">
+        // --- I. WebSocket Service (REAL-TIME IMPLEMENTATION) ---
+
+        class WebSocketService {
+            constructor(url = "ws://localhost:8000") {
+                this.url = url;
+                this.listeners = [];
+                this.websocket = null;
+                this.reconnectInterval = 5000; // 5 seconds
+                this.isConnecting = false;
+            }
+
+            connect() {
+                if (this.isConnecting) return;
+                this.isConnecting = true;
+                
+                console.log(`[WS] Attempting to connect to ${this.url}...`);
+                
+                // Close existing connection if any
+                if (this.websocket) {
+                    try {
+                        this.websocket.close();
+                    } catch (e) {
+                        // Ignore errors when closing
+                    }
+                }
+
+                try {
+                    this.websocket = new WebSocket(this.url);
+
+                    this.websocket.onopen = () => {
+                        console.log("[WS] Connection established.");
+                        this.isConnecting = false;
+                    };
+
+                    this.websocket.onmessage = (event) => {
+                        try {
+                            // The Python backend sends a JSON string
+                            const data = JSON.parse(event.data);
+                            this.notifyListeners(data);
+                        } catch (error) {
+                            console.error("[WS] Error parsing JSON message:", error, event.data);
+                        }
+                    };
+
+                    this.websocket.onclose = (event) => {
+                        this.isConnecting = false;
+                        if (event.wasClean) {
+                            console.log("[WS] Connection closed cleanly.");
+                        } else {
+                            console.log("[WS] Connection closed unexpectedly. Attempting to reconnect...");
+                            // Attempt to reconnect after a delay
+                            setTimeout(() => this.connect(), this.reconnectInterval);
+                        }
+                    };
+
+                    this.websocket.onerror = (error) => {
+                        console.error("[WS] WebSocket Error:", error);
+                        this.isConnecting = false;
+                        // Error will trigger onclose, which handles reconnection
+                    };
+                } catch (error) {
+                    console.error("[WS] Failed to create WebSocket:", error);
+                    this.isConnecting = false;
+                    setTimeout(() => this.connect(), this.reconnectInterval);
+                }
+            }
+
+            addListener(callback) {
+                this.listeners.push(callback);
+            }
+
+            removeListener(callback) {
+                this.listeners = this.listeners.filter(cb => cb !== callback);
+            }
+
+            notifyListeners(data) {
+                this.listeners.forEach(cb => cb(data));
+            }
+        }
+
+        const wsService = new WebSocketService();
+
+        // --- II. Components ---
+
+        const { useState, useEffect, useRef } = React;
+
+        // 1. Login Page (Modern, Animated, with Light/Dark Mode)
+        const LoginPage = ({ onLogin }) => {
+            const [username, setUsername] = useState("admin");
+            const [password, setPassword] = useState("admin");
+            const [error, setError] = useState("");
+            const [isDarkMode, setIsDarkMode] = useState(true);
+            const [isLoading, setIsLoading] = useState(false);
+
+            // Toggle light/dark mode
+            useEffect(() => {
+                if (isDarkMode) {
+                    document.body.classList.remove('light-mode');
+                } else {
+                    document.body.classList.add('light-mode');
+                }
+            }, [isDarkMode]);
+
+            const handleSubmit = async (e) => {
+                e.preventDefault();
+                setIsLoading(true);
+                setError("");
+                
+                // Simulate authentication delay for better UX
+                await new Promise(resolve => setTimeout(resolve, 500));
+                
+                if (username === "admin" && password === "admin") {
+                    setIsLoading(false);
+                    onLogin();
+                } else {
+                    setError("Invalid credentials. Required: admin / admin");
+                    setIsLoading(false);
+                }
+            };
+
+            const bgClass = isDarkMode 
+                ? "bg-gray-900/90 backdrop-blur-md border-gray-700" 
+                : "bg-white/90 backdrop-blur-md border-gray-300";
+            const textClass = isDarkMode ? "text-white" : "text-gray-900";
+            const labelClass = isDarkMode ? "text-gray-400" : "text-gray-600";
+            const inputBgClass = isDarkMode ? "bg-gray-950 border-gray-700 text-white" : "bg-gray-50 border-gray-300 text-gray-900";
+            const neonClass = isDarkMode ? "text-neon-blue" : "text-blue-600";
+
+            return (
+                <div className={`h-screen w-screen login-bg flex items-center justify-center z-50 relative overflow-hidden ${isDarkMode ? '' : 'light-mode'}`}>
+                    {/* Animated Background Elements */}
+                    <div className="absolute inset-0 overflow-hidden pointer-events-none">
+                        <div className={`absolute top-20 left-20 w-72 h-72 rounded-full blur-3xl opacity-20 animate-float ${isDarkMode ? 'bg-neon-blue' : 'bg-blue-400'}`} style={{ animationDelay: '0s' }}></div>
+                        <div className={`absolute bottom-20 right-20 w-96 h-96 rounded-full blur-3xl opacity-20 animate-float ${isDarkMode ? 'bg-neon-green' : 'bg-green-400'}`} style={{ animationDelay: '2s' }}></div>
+                        <div className={`absolute top-1/2 left-1/2 w-64 h-64 rounded-full blur-3xl opacity-10 animate-float ${isDarkMode ? 'bg-neon-amber' : 'bg-amber-400'}`} style={{ animationDelay: '4s' }}></div>
+                    </div>
+
+                    {/* Theme Toggle Button */}
+                    <button
+                        onClick={() => setIsDarkMode(!isDarkMode)}
+                        className={`absolute top-6 right-6 z-50 p-3 rounded-full ${isDarkMode ? 'bg-gray-800/80 hover:bg-gray-700/80 text-yellow-400' : 'bg-gray-200/80 hover:bg-gray-300/80 text-gray-800'} backdrop-blur-md border ${isDarkMode ? 'border-gray-700' : 'border-gray-300'} transition-all duration-300 shadow-lg hover:scale-110`}
+                        title={isDarkMode ? "Switch to Light Mode" : "Switch to Dark Mode"}
+                    >
+                        {isDarkMode ? (
+                            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+                            </svg>
+                        ) : (
+                            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+                            </svg>
+                        )}
+                    </button>
+
+                    {/* Main Login Card */}
+                    <div className={`${bgClass} border rounded-2xl shadow-2xl w-[420px] relative overflow-hidden animate-slide-in ${isDarkMode ? 'border-gray-700' : 'border-gray-300'}`}>
+                        {/* Animated Top Gradient Line */}
+                        <div className={`absolute top-0 left-0 w-full h-1 gradient-animated ${isDarkMode ? 'bg-gradient-to-r from-neon-blue via-neon-green to-neon-blue' : 'bg-gradient-to-r from-blue-500 via-green-500 to-blue-500'}`}></div>
+
+                        {/* Floating Particles Effect */}
+                        <div className="absolute inset-0 overflow-hidden pointer-events-none">
+                            {[...Array(20)].map((_, i) => (
+                                <div
+                                    key={i}
+                                    className={`absolute w-1 h-1 rounded-full ${isDarkMode ? 'bg-neon-blue' : 'bg-blue-400'} opacity-30`}
+                                    style={{
+                                        left: `${Math.random() * 100}%`,
+                                        top: `${Math.random() * 100}%`,
+                                        animation: `float ${3 + Math.random() * 4}s ease-in-out infinite`,
+                                        animationDelay: `${Math.random() * 2}s`
+                                    }}
+                                ></div>
+                            ))}
+                        </div>
+
+                        <div className="relative z-10 p-10">
+                            {/* Logo and Title Section */}
+                            <div className="text-center mb-10 animate-slide-in" style={{ animationDelay: '0.1s' }}>
+                                <div className="mb-4 animate-float">
+                                    <div className={`inline-block p-4 rounded-2xl ${isDarkMode ? 'bg-gray-800/50' : 'bg-gray-100/50'} backdrop-blur-sm border ${isDarkMode ? 'border-neon-blue/30' : 'border-blue-300/30'} animate-pulse-glow`}>
+                                        <svg className={`w-12 h-12 ${neonClass}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+                                        </svg>
+                                    </div>
+                                </div>
+                                <h1 className={`text-5xl font-bold ${textClass} tracking-wider mb-3 font-mono neon-text`}>AI-CMS</h1>
+                                <p className={`${neonClass} text-sm font-mono uppercase tracking-[0.3em] font-semibold`}>Secure Access Portal</p>
+                                <div className={`mt-2 text-xs ${labelClass} font-mono`}>College Monitoring System</div>
+                            </div>
+
+                            {/* Login Form */}
+                            <form onSubmit={handleSubmit} className="space-y-6 animate-slide-in" style={{ animationDelay: '0.2s' }}>
+                                <div className="group">
+                                    <label className={`block text-[10px] font-bold ${labelClass} uppercase mb-2 tracking-widest group-focus-within:${neonClass} transition-colors`}>
+                                        Username
+                                    </label>
+                                    <div className="relative">
+                                        <div className={`absolute left-3 top-1/2 transform -translate-y-1/2 ${isDarkMode ? 'text-gray-500' : 'text-gray-400'}`}>
+                                            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                                            </svg>
+                                        </div>
+                                        <input
+                                            type="text"
+                                            value={username}
+                                            onChange={(e) => setUsername(e.target.value)}
+                                            className={`w-full ${inputBgClass} pl-10 pr-4 py-3 rounded-lg font-mono text-sm focus:outline-none focus:ring-2 ${isDarkMode ? 'focus:ring-neon-blue focus:border-neon-blue' : 'focus:ring-blue-500 focus:border-blue-500'} transition-all duration-300`}
+                                            placeholder="Enter Username"
+                                        />
+                                    </div>
+                                </div>
+
+                                <div className="group">
+                                    <label className={`block text-[10px] font-bold ${labelClass} uppercase mb-2 tracking-widest group-focus-within:${neonClass} transition-colors`}>
+                                        Password
+                                    </label>
+                                    <div className="relative">
+                                        <div className={`absolute left-3 top-1/2 transform -translate-y-1/2 ${isDarkMode ? 'text-gray-500' : 'text-gray-400'}`}>
+                                            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                                            </svg>
+                                        </div>
+                                        <input
+                                            type="password"
+                                            value={password}
+                                            onChange={(e) => setPassword(e.target.value)}
+                                            className={`w-full ${inputBgClass} pl-10 pr-4 py-3 rounded-lg font-mono text-sm focus:outline-none focus:ring-2 ${isDarkMode ? 'focus:ring-neon-blue focus:border-neon-blue' : 'focus:ring-blue-500 focus:border-blue-500'} transition-all duration-300`}
+                                            placeholder="Enter Password"
+                                        />
+                                    </div>
+                                </div>
+
+                                {error && (
+                                    <div className={`${isDarkMode ? 'text-neon-red bg-neon-red/10' : 'text-red-600 bg-red-50'} text-xs text-center font-bold font-mono py-2 px-4 rounded-lg border ${isDarkMode ? 'border-neon-red/30' : 'border-red-200'} animate-pulse`}>
+                                        {error}
+                                    </div>
+                                )}
+
+                                <button
+                                    type="submit"
+                                    disabled={isLoading}
+                                    className={`w-full ${isDarkMode ? 'bg-gradient-to-r from-blue-600 to-blue-800 hover:from-blue-500 hover:to-blue-700' : 'bg-gradient-to-r from-blue-500 to-blue-700 hover:from-blue-400 hover:to-blue-600'} text-white font-bold py-3.5 rounded-lg shadow-lg transition-all duration-300 transform hover:scale-[1.02] active:scale-[0.98] font-mono tracking-widest border ${isDarkMode ? 'border-blue-500/30' : 'border-blue-400/30'} disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center space-x-2`}
+                                >
+                                    {isLoading ? (
+                                        <>
+                                            <svg className="animate-spin h-5 w-5" fill="none" viewBox="0 0 24 24">
+                                                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                                                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                                            </svg>
+                                            <span>AUTHENTICATING...</span>
+                                        </>
+                                    ) : (
+                                        <span>AUTHENTICATE</span>
+                                    )}
+                                </button>
+                            </form>
+
+                            {/* Footer Links */}
+                            <div className={`mt-8 text-center flex justify-between items-center text-[10px] font-mono ${labelClass} animate-slide-in`} style={{ animationDelay: '0.3s' }}>
+                                <a href="#" className={`hover:${neonClass} transition-colors duration-300`}>Forgot Password?</a>
+                                <a href="#" className={`hover:${neonClass} transition-colors duration-300`}>Contact Support</a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        // 2. Header (System Status)
+        const Header = ({ data, isDarkMode, onToggleTheme }) => {
+            const count = data?.person_count_total || 0;
+            const fps = data?.avg_fps ? Math.round(data.avg_fps) : 0;
+
+            let alertName = "SYSTEM NORMAL";
+            let alertColor = "text-neon-green";
+            let alertBg = "bg-neon-green/10";
+            let isFlashing = false;
+
+            if (data?.fall_detected) {
+                alertName = "CRITICAL: FALL DETECTED";
+                alertColor = "text-neon-red";
+                alertBg = "bg-neon-red/20";
+                isFlashing = true;
+            } else if (data?.abnormal_fight_detected) {
+                alertName = "CRITICAL: FIGHT DETECTED";
+                alertColor = "text-neon-red";
+                alertBg = "bg-neon-red/20";
+                isFlashing = true;
+            } else if (data?.phone_detected) {
+                alertName = "ALERT: PHONE USE";
+                alertColor = "text-neon-amber";
+                alertBg = "bg-neon-amber/20";
+            }
+
+            const headerBg = isDarkMode ? "bg-gray-950 border-gray-800" : "bg-white border-gray-200";
+            const textColor = isDarkMode ? "text-white" : "text-gray-900";
+            const borderColor = isDarkMode ? "border-gray-800" : "border-gray-200";
+
+            return (
+                <header className={`h-16 ${headerBg} border-b flex items-center justify-between px-6 shadow-lg z-30 relative shrink-0 transition-colors duration-300`}>
+                    {/* Top-Left: Performance */}
+                    <div className="flex items-center space-x-8 w-1/4">
+                        <div className="flex flex-col">
+                            <span className={`text-[10px] ${isDarkMode ? 'text-neon-blue' : 'text-blue-600'} font-mono tracking-widest uppercase opacity-70`}>Total Persons</span>
+                            <span className={`text-2xl font-bold ${textColor} font-mono leading-none`}>{count.toString().padStart(2, '0')}</span>
+                        </div>
+                        <div className={`flex flex-col border-l ${borderColor} pl-8`}>
+                            <span className={`text-[10px] ${isDarkMode ? 'text-neon-blue' : 'text-blue-600'} font-mono tracking-widest uppercase opacity-70`}>FPS</span>
+                            <span className={`text-2xl font-bold ${textColor} font-mono leading-none`}>{fps}</span>
+                        </div>
+                    </div>
+
+                    {/* Top-Center: Title */}
+                    <div className={`${textColor} font-bold tracking-[0.2em] text-lg text-center w-2/4 font-mono neon-text`}>
+                        AI-CMS OPERATIONS CENTER
+                    </div>
+
+                    {/* Top-Right: Hierarchical Alert + Theme Toggle */}
+                    <div className="w-1/4 flex justify-end items-center space-x-3">
+                        <div className={`flex items-center space-x-3 px-4 py-2 rounded border border-opacity-30 transition-all duration-300 ${alertBg} border-current ${alertColor} ${isFlashing ? 'animate-pulse-fast shadow-[0_0_15px_currentColor]' : ''}`}>
+                            <div className="font-bold font-mono tracking-wider text-sm">{alertName}</div>
+                            <div className={`w-2 h-2 rounded-full ${isFlashing ? 'bg-neon-red' : 'bg-neon-green'} shadow-[0_0_8px_currentColor]`}></div>
+                        </div>
+                        <button
+                            onClick={onToggleTheme}
+                            className={`p-2 rounded-lg ${isDarkMode ? 'bg-gray-800 hover:bg-gray-700 text-yellow-400' : 'bg-gray-100 hover:bg-gray-200 text-gray-800'} transition-all duration-300 hover:scale-110`}
+                            title={isDarkMode ? "Switch to Light Mode" : "Switch to Dark Mode"}
+                        >
+                            {isDarkMode ? (
+                                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+                                </svg>
+                            ) : (
+                                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+                                </svg>
+                            )}
+                        </button>
+                    </div>
+                </header>
+            );
+        };
+
+        // 3. Left Sidebar (Navigation)
+        const LeftSidebar = ({ connectionStatus, onCameraSwitch, currentCamera, isDarkMode }) => {
+            const menuItems = [
+                { icon: "📷", label: "Live View", camera: "classroom_1", active: currentCamera === "classroom_1" },
+                { icon: "👥", label: "Classroom 1", camera: "classroom_1", active: currentCamera === "classroom_1" },
+                { icon: "👥", label: "Classroom 2", camera: "classroom_2", active: currentCamera === "classroom_2" },
+                { icon: "🚶", label: "Corridor A", camera: "corridor_a", active: currentCamera === "corridor_a" },
+                { icon: "⚙️", label: "Settings", camera: null, active: false },
+            ];
+
+            const handleCameraClick = (cameraName) => {
+                if (cameraName && onCameraSwitch) {
+                    onCameraSwitch(cameraName);
+                }
+            };
+
+            const sidebarBg = isDarkMode ? "bg-gray-900 border-gray-800" : "bg-white border-gray-200";
+            const textColor = isDarkMode ? "text-white" : "text-gray-900";
+            const borderColor = isDarkMode ? "border-gray-800" : "border-gray-200";
+            const activeBg = isDarkMode ? "bg-gray-800 text-neon-blue" : "bg-blue-50 text-blue-600";
+            const hoverBg = isDarkMode ? "hover:bg-gray-800 hover:text-white" : "hover:bg-gray-100 hover:text-gray-900";
+            const inactiveText = isDarkMode ? "text-gray-400" : "text-gray-600";
+
+            return (
+                <aside className={`w-64 ${sidebarBg} border-r flex flex-col z-20 shrink-0 transition-colors duration-300`}>
+                    <div className="p-4">
+                        <h3 className={`${isDarkMode ? 'text-gray-500' : 'text-gray-500'} text-[10px] font-bold uppercase tracking-widest mb-4 font-mono`}>Navigation</h3>
+                        <nav className="space-y-1">
+                            {menuItems.map((item, idx) => (
+                                <button 
+                                    key={idx} 
+                                    onClick={() => handleCameraClick(item.camera)}
+                                    className={`w-full flex items-center space-x-3 px-3 py-3 rounded text-xs font-mono font-medium transition-all duration-300 ${item.active ? `${activeBg} border-l-2 ${isDarkMode ? 'border-neon-blue shadow-[inset_10px_0_20px_rgba(0,240,255,0.05)]' : 'border-blue-500 shadow-[inset_10px_0_20px_rgba(59,130,246,0.1)]'}` : `${inactiveText} ${hoverBg}`}`}
+                                >
+                                    <span>{item.icon}</span>
+                                    <span>{item.label}</span>
+                                </button>
+                            ))}
+                        </nav>
+                    </div>
+
+                    <div className={`p-4 ${isDarkMode ? 'bg-gray-950 border-gray-800' : 'bg-gray-50 border-gray-200'} border-t mt-auto transition-colors duration-300`}>
+                        <div className="flex items-center space-x-3">
+                            <div className={`w-8 h-8 rounded ${isDarkMode ? 'bg-gray-800 border-gray-700 text-neon-blue' : 'bg-blue-100 border-blue-200 text-blue-600'} border flex items-center justify-center text-xs font-bold font-mono`}>AD</div>
+                            <div className="flex-1">
+                                <div className={`text-xs font-bold ${textColor} font-mono`}>Admin User</div>
+                                <div className="text-[10px] font-mono flex items-center space-x-1">
+                                    <span className={`w-1.5 h-1.5 rounded-full ${connectionStatus === "connected" ? "bg-neon-green" : connectionStatus === "error" ? "bg-neon-red" : "bg-gray-500"} animate-pulse`}></span>
+                                    <span className={connectionStatus === "connected" ? "text-neon-green" : connectionStatus === "error" ? "text-neon-red" : isDarkMode ? "text-gray-500" : "text-gray-400"}>
+                                        {connectionStatus === "connected" ? "System Online" : connectionStatus === "error" ? "Connection Error" : "Connecting..."}
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </aside>
+            );
+        };
+
+        // 4. Video Canvas (Floating Alert)
+        const VideoCanvas = ({ data, isDarkMode }) => {
+            const canvasRef = useRef(null);
+            const containerRef = useRef(null);
+            const videoImgRef = useRef(null);
+
+            // Update video frame when data.frame is received (with error handling to prevent freezing)
+            useEffect(() => {
+                if (data?.frame && videoImgRef.current) {
+                    try {
+                        const img = new Image();
+                        img.onload = () => {
+                            if (videoImgRef.current) {
+                                videoImgRef.current.src = img.src;
+                            }
+                        };
+                        img.onerror = () => {
+                            console.warn("[Video] Failed to load frame, skipping...");
+                        };
+                        img.src = `data:image/jpeg;base64,${data.frame}`;
+                    } catch (error) {
+                        console.error("[Video] Error processing frame:", error);
+                    }
+                }
+            }, [data?.frame]);
+
+            useEffect(() => {
+                const canvas = canvasRef.current;
+                const container = containerRef.current;
+                if (!canvas || !container || !data) return;
+
+                const ctx = canvas.getContext('2d');
+                if (!ctx) return;
+
+                // Ensure canvas size matches container size for correct bounding box placement
+                canvas.width = container.clientWidth;
+                canvas.height = container.clientHeight;
+
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+                // Early return if no bounding boxes
+                if (!data.bounding_boxes || !Array.isArray(data.bounding_boxes) || data.bounding_boxes.length === 0) {
+                    return;
+                }
+
+                // Bounding Boxes Overlay
+                data.bounding_boxes.forEach(box => {
+                    // Validate box data
+                    if (!box || typeof box.x1 !== 'number' || typeof box.y1 !== 'number' || 
+                        typeof box.x2 !== 'number' || typeof box.y2 !== 'number') {
+                        return; // Skip invalid boxes
+                    }
+                    
+                    // FIX: Ensure correct scaling for x1, y1 (start) and width (x2) and height (y2)
+                    const x = box.x1 * canvas.width;
+                    const y = box.y1 * canvas.height;
+                    const w = box.x2 * canvas.width; // x2 contains normalized WIDTH from Python
+                    const h = box.y2 * canvas.height; // y2 contains normalized HEIGHT from Python
+
+                    // Skip if dimensions are invalid
+                    if (w <= 0 || h <= 0 || x < 0 || y < 0) return;
+
+                    const lineLen = 15;
+                    ctx.strokeStyle = box.color || '#00F0FF';
+                    ctx.lineWidth = 2;
+                    ctx.shadowBlur = 5;
+                    ctx.shadowColor = box.color || '#00F0FF';
+
+                    // Draw corner ticks (L-shapes)
+                    ctx.beginPath(); ctx.moveTo(x, y + lineLen); ctx.lineTo(x, y); ctx.lineTo(x + lineLen, y); ctx.stroke();
+                    ctx.beginPath(); ctx.moveTo(x + w - lineLen, y); ctx.lineTo(x + w, y); ctx.lineTo(x + w, y + lineLen); ctx.stroke();
+                    ctx.beginPath(); ctx.moveTo(x + w, y + h - lineLen); ctx.lineTo(x + w, y + h); ctx.lineTo(x + w - lineLen, y + h); ctx.stroke();
+                    ctx.beginPath(); ctx.moveTo(x + lineLen, y + h); ctx.lineTo(x, y + h); ctx.lineTo(x, y + h - lineLen); ctx.stroke();
+
+                    ctx.shadowBlur = 0;
+
+                    // Draw translucent fill
+                    ctx.fillStyle = (box.color || '#00F0FF') + '20';
+                    ctx.fillRect(x, y, w, h);
+
+                    // Draw label
+                    ctx.fillStyle = box.color || '#00F0FF';
+                    ctx.font = 'bold 11px Roboto Mono';
+                    const label = `ID:${box.track_id || '?'} ${box.label || 'Person'}`;
+                    ctx.fillText(label, x, y - 8);
+                });
+
+            }, [data]);
+
+            const mainBg = isDarkMode ? "bg-black" : "bg-gray-100";
+            
+            return (
+                <main className={`flex-1 ${mainBg} relative overflow-hidden flex flex-col transition-colors duration-300`}>
+                    <div ref={containerRef} className="flex-1 relative">
+                        {/* Video Frame Display */}
+                        {data?.frame ? (
+                            <img 
+                                ref={videoImgRef}
+                                src={`data:image/jpeg;base64,${data.frame}`}
+                                alt="Live Feed"
+                                className="absolute inset-0 w-full h-full object-contain"
+                                style={{ imageRendering: 'auto' }}
+                            />
+                        ) : (
+                            <div className={`absolute inset-0 flex items-center justify-center ${isDarkMode ? 'bg-gray-900/50' : 'bg-gray-200/50'}`}>
+                                <div className="text-center opacity-30">
+                                    <div className="text-6xl mb-4">🎥</div>
+                                    <p className={`font-mono text-sm tracking-widest ${isDarkMode ? 'text-neon-blue' : 'text-blue-600'}`}>LIVE FEED SIGNAL ACTIVE</p>
+                                </div>
+                            </div>
+                        )}
+
+                        {/* Bounding Boxes Overlay Canvas */}
+                        <canvas ref={canvasRef} className="absolute inset-0 z-10" />
+
+                        <div className={`absolute top-4 left-4 ${isDarkMode ? 'bg-black/60 border-white/10 text-white' : 'bg-white/80 border-gray-300 text-gray-900'} backdrop-blur px-2 py-1 rounded border text-[10px] font-mono shadow-lg`}>
+                            {data?.camera_name ? data.camera_name.toUpperCase().replace('_', ' ') : 'CAM-01'} • 1080p • LIVE
+                        </div>
+
+                        {/* Floating Corridor Alert Banner - Only show if corridor camera is active */}
+                        {data?.corridor_roaming_alert && data?.is_corridor_camera && (
+                            <div className="absolute bottom-8 right-8 z-20 animate-pulse">
+                                <div className="bg-neon-amber text-black font-bold font-mono px-6 py-3 rounded shadow-[0_0_20px_rgba(255,184,0,0.5)] flex items-center space-x-3 border-2 border-white">
+                                    <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" /></svg>
+                                    <span className="tracking-widest text-lg">CORRIDOR ROAMING ALERT</span>
+                                </div>
+                            </div>
+                        )}
+                    </div>
+                </main>
+            );
+        };
+
+        // 5. Right Sidebar (Refined)
+        const RightSidebar = ({ data, isDarkMode }) => {
+            const [logs, setLogs] = useState([]);
+            const chartRef = useRef(null);
+            const chartInstance = useRef(null);
+            const [history, setHistory] = useState(new Array(20).fill(0));
+
+            const formatTime = (seconds) => {
+                const h = Math.floor(seconds / 3600);
+                const m = Math.floor((seconds % 3600) / 60);
+                const s = Math.floor(seconds % 60);
+                return `${h.toString().padStart(2, '0')}:${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+            };
+
+            // Track previous alert states to prevent duplicate logs
+            const prevAlertStatesRef = useRef({
+                fall_detected: false,
+                abnormal_fight_detected: false,
+                phone_detected: false,
+                corridor_roaming_alert: false
+            });
+
+            useEffect(() => {
+                if (!data) return;
+                
+                // Determine the highest priority alert for the log entry (only log on state change)
+                let type = null;
+                let severity = "WARN";
+                let shouldLog = false;
+
+                // Check for state changes (only log when alert becomes active, not continuously)
+                if (data.fall_detected && !prevAlertStatesRef.current.fall_detected) {
+                    type = "FALL DETECTED";
+                    severity = "CRITICAL";
+                    shouldLog = true;
+                    prevAlertStatesRef.current.fall_detected = true;
+                } else if (!data.fall_detected) {
+                    prevAlertStatesRef.current.fall_detected = false;
+                }
+
+                if (data.abnormal_fight_detected && !prevAlertStatesRef.current.abnormal_fight_detected) {
+                    type = "FIGHT DETECTED";
+                    severity = "CRITICAL";
+                    shouldLog = true;
+                    prevAlertStatesRef.current.abnormal_fight_detected = true;
+                } else if (!data.abnormal_fight_detected) {
+                    prevAlertStatesRef.current.abnormal_fight_detected = false;
+                }
+
+                if (data.phone_detected && !prevAlertStatesRef.current.phone_detected) {
+                    type = "PHONE USE";
+                    severity = "WARN";
+                    shouldLog = true;
+                    prevAlertStatesRef.current.phone_detected = true;
+                } else if (!data.phone_detected) {
+                    prevAlertStatesRef.current.phone_detected = false;
+                }
+
+                if (data.corridor_roaming_alert && !prevAlertStatesRef.current.corridor_roaming_alert) {
+                    type = "CORRIDOR ROAMING";
+                    severity = "WARN";
+                    shouldLog = true;
+                    prevAlertStatesRef.current.corridor_roaming_alert = true;
+                } else if (!data.corridor_roaming_alert) {
+                    prevAlertStatesRef.current.corridor_roaming_alert = false;
+                }
+
+                if (shouldLog && type) {
+                    const newLog = {
+                        id: Date.now(),
+                        time: new Date().toLocaleTimeString(),
+                        type: type,
+                        severity: severity
+                    };
+
+                    setLogs(prev => {
+                        // Additional deduplication: prevent same alert within 5 seconds
+                        const recentLog = prev.find(log => log.type === type && (Date.now() - log.id < 5000));
+                        if (recentLog) return prev;
+                        return [newLog, ...prev].slice(0, 50);
+                    });
+                }
+            }, [data]);
+
+            useEffect(() => {
+                if (data?.max_anomaly_score !== undefined) {
+                    setHistory(prev => [...prev.slice(1), data.max_anomaly_score]);
+                }
+            }, [data]);
+
+            useEffect(() => {
+                if (!chartRef.current) return;
+                if (!chartInstance.current) {
+                    const ctx = chartRef.current.getContext('2d');
+                    chartInstance.current = new Chart(ctx, {
+                        type: 'line',
+                        data: {
+                            labels: new Array(20).fill(''),
+                            datasets: [{
+                                data: history,
+                                borderColor: '#00F0FF', // Neon Blue
+                                backgroundColor: 'rgba(0, 240, 255, 0.1)',
+                                borderWidth: 2,
+                                tension: 0.4,
+                                fill: true,
+                                pointRadius: 0
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            plugins: { legend: { display: false } },
+                            scales: {
+                                x: { display: false },
+                                y: { display: true, min: 0, max: 10, grid: { color: '#374151' }, ticks: { display: false } }
+                            },
+                            animation: { duration: 0 }
+                        }
+                    });
+                } else {
+                    chartInstance.current.data.datasets[0].data = history;
+                    chartInstance.current.update();
+                }
+            }, [history]);
+
+            const sidebarBg = isDarkMode ? "bg-gray-950 border-gray-800" : "bg-white border-gray-200";
+            const textColor = isDarkMode ? "text-white" : "text-gray-900";
+            const borderColor = isDarkMode ? "border-gray-800" : "border-gray-200";
+            const sectionBg = isDarkMode ? "bg-gray-900/50" : "bg-gray-50";
+            const cardBg = isDarkMode ? "bg-gray-900 border-gray-800" : "bg-gray-50 border-gray-200";
+            const labelColor = isDarkMode ? "text-gray-500" : "text-gray-600";
+            const valueColor = isDarkMode ? "text-white" : "text-gray-900";
+            const neonBlue = isDarkMode ? "text-neon-blue" : "text-blue-600";
+            const neonGreen = isDarkMode ? "text-neon-green" : "text-green-600";
+
+            return (
+                <aside className={`w-80 ${sidebarBg} border-l flex flex-col z-20 shrink-0 transition-colors duration-300`}>
+
+                    {/* 1. Active Alerts Log */}
+                    <div className={`flex-1 flex flex-col min-h-0 border-b ${borderColor}`}>
+                        <div className={`p-4 ${sectionBg} border-b ${borderColor}`}>
+                            <h3 className={`${labelColor} text-[10px] font-bold tracking-widest uppercase font-mono`}>Active Alerts Log</h3>
+                        </div>
+                        <div className="flex-1 overflow-y-auto p-2 space-y-1">
+                            {logs.map(log => (
+                                <div key={log.id} className={`p-2 rounded border-l-2 text-[10px] font-mono flex justify-between items-center transition-colors ${log.severity === "CRITICAL" ? "bg-red-50 border-red-500 text-red-600" : isDarkMode ? "bg-gray-900 border-gray-700 text-gray-400" : "bg-gray-100 border-gray-300 text-gray-600"
+                                    }`}>
+                                    <div>
+                                        <span className="opacity-50 mr-2">{log.time}</span>
+                                        <span className="font-bold">{log.type}</span>
+                                    </div>
+                                    <div className={`w-1.5 h-1.5 rounded-full ${log.severity === "CRITICAL" ? "bg-red-500 animate-pulse" : "bg-amber-500"}`}></div>
+                                </div>
+                            ))}
+                            {logs.length === 0 && <div className={`text-center ${isDarkMode ? 'text-gray-600' : 'text-gray-400'} mt-10 text-[10px] font-mono italic`}>No active alerts</div>}
+                        </div>
+                    </div>
+
+                    {/* 2. Productivity Card (Dynamic Arrow) */}
+                    <div className={`p-4 border-b ${borderColor}`}>
+                        <div className="flex items-center justify-between mb-2">
+                            <h3 className={`${labelColor} text-[10px] font-bold tracking-widest uppercase font-mono`}>Teaching Productivity</h3>
+                            <div className={`flex items-center space-x-1 ${neonGreen}`}>
+                                <svg className="w-3 h-3 animate-bounce" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 10l7-7m0 0l7 7m-7-7v18" /></svg>
+                                <span className="text-[10px] font-bold">Active</span>
+                            </div>
+                        </div>
+                        <div className={`text-2xl font-mono font-bold ${valueColor} mb-1 tracking-tight`}>
+                            {data ? formatTime(data.active_teaching_time_sec) : "00:00:00"}
+                        </div>
+                        <div className={`text-[10px] ${labelColor} font-mono`}>
+                            Last Zone Exit: <span className={isDarkMode ? "text-gray-300" : "text-gray-700"}>{data?.last_zone_exit_time || "--:--:--"}</span>
+                        </div>
+                    </div>
+
+                    {/* 3. Behavioral Profile */}
+                    <div className={`p-4 border-b ${borderColor}`}>
+                        <div className="flex items-center justify-between mb-2">
+                            <h3 className={`${labelColor} text-[10px] font-bold tracking-widest uppercase font-mono`}>Behavioral Profile</h3>
+                            <span className={`text-xs font-bold ${neonBlue} font-mono`}>{data?.max_anomaly_score ? data.max_anomaly_score.toFixed(1) : '0.0'}</span>
+                        </div>
+                        <div className="h-16 w-full">
+                            <canvas ref={chartRef} />
+                        </div>
+                        <div className={`text-[10px] ${labelColor} font-mono mt-1 text-right`}>Max Anomaly (1h): <span className={valueColor}>9.2</span></div>
+                    </div>
+
+                    {/* 4. Environmental Status */}
+                    <div className={`p-4 border-b ${borderColor}`}>
+                        <h3 className={`${labelColor} text-[10px] font-bold tracking-widest uppercase mb-3 font-mono`}>Environmental Status</h3>
+
+                        <div className={`p-2 rounded border ${cardBg} ${isDarkMode ? 'text-gray-400' : 'text-gray-600'} flex items-center justify-between mb-2`}>
+                            <span className="font-bold text-[10px] font-mono">
+                                {data?.is_break_time ? `Break Remaining: ${data.break_time_remaining}` : "No Active Break"}
+                            </span>
+                            <span className="text-xs">☕</span>
+                        </div>
+                    </div>
+
+                    {/* 5. Data Export */}
+                    <div className="p-4">
+                        <button 
+                            onClick={() => {
+                                // Create CSV download
+                                const csvContent = "data:text/csv;charset=utf-8," + 
+                                    "Timestamp,Total_Persons,FPS_Avg,Alert_Status,Behavior_Anomaly_Score,Fight_Anomaly,Fire_Anomaly,Discipline_Anomaly_Count,Loitering_Students,Active_Teaching_Time\n" +
+                                    logs.map(log => 
+                                        `${log.time},${data?.person_count_total || 0},${data?.avg_fps?.toFixed(2) || 0},${log.type},${data?.max_anomaly_score?.toFixed(2) || 0},${data?.abnormal_fight_detected || false},${data?.fire_detected || false},0,0,${data?.active_teaching_time_sec?.toFixed(2) || 0}`
+                                    ).join("\n");
+                                
+                                const encodedUri = encodeURI(csvContent);
+                                const link = document.createElement("a");
+                                link.setAttribute("href", encodedUri);
+                                link.setAttribute("download", `ai_cms_log_${new Date().toISOString().split('T')[0]}.csv`);
+                                document.body.appendChild(link);
+                                link.click();
+                                document.body.removeChild(link);
+                            }}
+                            className="w-full bg-gray-800 hover:bg-gray-700 text-white text-[10px] font-bold py-3 rounded transition-colors flex items-center justify-center space-x-2 font-mono tracking-wider"
+                        >
+                            <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" /></svg>
+                            <span>DOWNLOAD CSV LOG</span>
+                        </button>
+                    </div>
+
+                </aside>
+            );
+        };
+
+        // --- III. Main App ---
+
+        const App = () => {
+            const [isLoggedIn, setIsLoggedIn] = useState(false);
+            const [data, setData] = useState(null);
+            const [connectionStatus, setConnectionStatus] = useState("disconnected");
+            const [errorMessage, setErrorMessage] = useState(null);
+            const [currentCamera, setCurrentCamera] = useState("classroom_1");
+            const [isDarkMode, setIsDarkMode] = useState(true);
+
+            // Initialize theme from localStorage or default to dark
+            useEffect(() => {
+                const savedTheme = localStorage.getItem('theme');
+                if (savedTheme === 'light') {
+                    setIsDarkMode(false);
+                    document.body.classList.add('light-mode');
+                }
+            }, []);
+
+            // Toggle light/dark mode
+            const toggleTheme = () => {
+                const newMode = !isDarkMode;
+                setIsDarkMode(newMode);
+                if (newMode) {
+                    document.body.classList.remove('light-mode');
+                    localStorage.setItem('theme', 'dark');
+                } else {
+                    document.body.classList.add('light-mode');
+                    localStorage.setItem('theme', 'light');
+                }
+            };
+
+            // Camera switching function
+            const handleCameraSwitch = (cameraName) => {
+                if (wsService.websocket && wsService.websocket.readyState === WebSocket.OPEN) {
+                    try {
+                        wsService.websocket.send(JSON.stringify({
+                            command: "switch_camera",
+                            camera_name: cameraName
+                        }));
+                        setCurrentCamera(cameraName);
+                        console.log(`[Camera] Switching to: ${cameraName}`);
+                    } catch (error) {
+                        console.error("[Camera] Failed to switch camera:", error);
+                    }
+                }
+            };
+
+            useEffect(() => {
+                if (isLoggedIn) {
+                    // Monitor connection status
+                    const statusCheck = setInterval(() => {
+                        if (wsService.websocket && wsService.websocket.readyState === WebSocket.OPEN) {
+                            setConnectionStatus("connected");
+                            setErrorMessage(null);
+                        } else {
+                            setConnectionStatus("disconnected");
+                        }
+                    }, 1000);
+                    
+                    wsService.connect();
+                    wsService.addListener((newData) => {
+                        setData(newData);
+                        if (newData.error) {
+                            setErrorMessage(newData.error);
+                            setConnectionStatus("error");
+                        } else {
+                            setErrorMessage(null);
+                            setConnectionStatus("connected");
+                            // Update current camera from server response
+                            if (newData.camera_name) {
+                                setCurrentCamera(newData.camera_name);
+                            }
+                        }
+                    });
+                    
+                    // Add cleanup for proper unmounting
+                    return () => {
+                        clearInterval(statusCheck);
+                        wsService.removeListener(setData);
+                    };
+                }
+            }, [isLoggedIn]);
+
+            if (!isLoggedIn) {
+                return <LoginPage onLogin={() => setIsLoggedIn(true)} />;
+            }
+
+            return (
+                <div className={`flex h-screen w-screen flex-col ${isDarkMode ? 'bg-gray-950 text-white' : 'bg-gray-50 text-gray-900'} overflow-hidden font-sans transition-colors duration-300`}>
+                    <Header data={data} isDarkMode={isDarkMode} onToggleTheme={toggleTheme} />
+
+                    {/* Error Message Banner */}
+                    {errorMessage && (
+                        <div className="bg-neon-red/20 border-b border-neon-red px-6 py-2 z-40">
+                            <div className="flex items-center justify-between">
+                                <div className="flex items-center space-x-2">
+                                    <svg className="w-5 h-5 text-neon-red" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                    </svg>
+                                    <span className="text-sm font-mono text-neon-red font-bold">{errorMessage}</span>
+                                </div>
+                                <button 
+                                    onClick={() => setErrorMessage(null)}
+                                    className="text-neon-red hover:text-white"
+                                >
+                                    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                                    </svg>
+                                </button>
+                            </div>
+                        </div>
+                    )}
+
+                    <div className="flex flex-1 min-h-0">
+                        <LeftSidebar 
+                            connectionStatus={connectionStatus} 
+                            onCameraSwitch={handleCameraSwitch}
+                            currentCamera={currentCamera}
+                            isDarkMode={isDarkMode}
+                        />
+                        <VideoCanvas data={data} isDarkMode={isDarkMode} />
+                        <RightSidebar data={data} isDarkMode={isDarkMode} />
+                    </div>
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+
+</html>
